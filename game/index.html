@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Crane for the Moon — a night-market barter adventure</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0d1226; color: #f4f1de;
+    font-family: Georgia, 'Times New Roman', serif; }
+  #app { max-width: 1280px; margin: 0 auto; padding: 10px 14px 20px; }
+  #titlebar { text-align: center; padding: 6px 0 10px; }
+  #gametitle { font-size: 30px; letter-spacing: 1px; color: #f5c86b; }
+  #gamesub { font-size: 14px; color: #c9b8a3; margin-top: 2px; }
+  #stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border: 3px solid #8a6b3f;
+    border-radius: 10px; overflow: hidden; background: #1a2340; }
+  #scene, #scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #hotspots { position: absolute; inset: 0; }
+  .hotspot { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px;
+    border-radius: 50%; border: 2px solid #f5c86b; background: rgba(245, 200, 107, 0.25);
+    color: #fff3c4; font-size: 16px; cursor: pointer; padding: 0; line-height: 1;
+    animation: pulse 2.2s ease-in-out infinite; }
+  .hotspot:hover, .hotspot:focus { background: rgba(245, 200, 107, 0.65); outline: 2px solid #fff3c4; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 200, 107, 0.5); }
+    50% { box-shadow: 0 0 0 9px rgba(245, 200, 107, 0); } }
+  #hoverlabel { position: absolute; left: 12px; top: 10px; padding: 4px 12px; border-radius: 20px;
+    background: rgba(13, 18, 38, 0.85); border: 1px solid #8a6b3f; color: #f5c86b;
+    font-size: 14px; opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+  #hoverlabel.show { opacity: 1; }
+  #dialogue { margin-top: 10px; background: #f7ead0; color: #2b2118; border-radius: 10px;
+    padding: 14px 18px; min-height: 96px; border: 2px solid #8a6b3f; }
+  #speaker { font-weight: bold; font-size: 15px; color: #8a3b2e; letter-spacing: 0.5px; }
+  #dtext { font-size: 17px; line-height: 1.45; margin-top: 4px; }
+  #choices { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .choice { font-family: Georgia, serif; font-size: 15px; cursor: pointer;
+    background: #8a3b2e; color: #f7ead0; border: 1px solid #6d2a20; border-radius: 8px;
+    padding: 8px 14px; }
+  .choice:hover, .choice:focus { background: #a84836; outline: 2px solid #f5c86b; }
+  .choice.big { font-size: 18px; padding: 12px 26px; }
+  #inventory { margin-top: 10px; display: flex; align-items: center; gap: 10px;
+    background: #1e2438; border: 1px solid #8a6b3f; border-radius: 10px; padding: 8px 12px; min-height: 52px; }
+  #invlabel { font-size: 14px; color: #c9b8a3; letter-spacing: 1px; }
+  #invitems { display: flex; flex-wrap: wrap; gap: 8px; }
+  .invitem { font-family: Georgia, serif; font-size: 14px; cursor: pointer;
+    background: #2c3a5e; color: #f4f1de; border: 1px solid #5d6d8a; border-radius: 16px; padding: 6px 12px; }
+  .invitem:hover { border-color: #f5c86b; }
+  .invitem.selected { background: #8a3b2e; border-color: #f5c86b; outline: 2px solid #f5c86b; }
+  .invempty { color: #8a94a8; font-size: 14px; font-style: italic; }
+  #travel { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .travelbtn { font-family: Georgia, serif; font-size: 15px; cursor: pointer;
+    background: #241d2e; color: #e8dcc0; border: 1px solid #8a6b3f; border-radius: 8px; padding: 8px 16px; }
+  .travelbtn:hover { border-color: #f5c86b; color: #f5c86b; }
+  .travelbtn.current { background: #8a3b2e; color: #f7ead0; }
+  #ending { position: absolute; inset: 0; background: rgba(13, 18, 38, 0.96); z-index: 5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  #ending[hidden] { display: none; }
+  .endingart { width: 100%; max-width: 760px; border-radius: 10px; overflow: hidden; border: 2px solid #8a6b3f; }
+  .endingart svg { width: 100%; display: block; }
+  .endingtext h2 { color: #f5c86b; font-size: 26px; margin: 14px 0 6px; }
+  .endingtext p { font-size: 17px; line-height: 1.5; max-width: 760px; margin: 0 auto 14px; }
+  #titlescreen { position: fixed; inset: 0; background: rgba(13, 18, 38, 0.97); z-index: 10;
+    display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .titlecard { max-width: 640px; text-align: center; border: 2px solid #8a6b3f; border-radius: 12px;
+    padding: 28px 30px; background: #1a2340; }
+  .titlecard h1 { color: #f5c86b; font-size: 34px; margin: 0 0 6px; }
+  .titlecard .tagline { color: #c9b8a3; font-size: 15px; margin: 0 0 16px; }
+  .titlecard p { font-size: 16px; line-height: 1.55; }
+  .titlecard .howto { font-size: 14px; color: #b8c4d8; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
